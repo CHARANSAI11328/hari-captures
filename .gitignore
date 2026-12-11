@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+public/
+.vercel/
+.env
+.env.*
+client-reviews.sqlite3
+logo-intro/Creating_logo_reveal*

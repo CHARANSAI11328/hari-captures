@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Admin CMS · Hari Captures</title>
+  <link rel="stylesheet" href="admin.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="supabase-config.js"></script>
+  <script defer src="admin.js"></script>
+</head>
+<body>
+  <div id="setupBanner" class="setup-banner" hidden>
+    <span><strong>Supabase not connected yet.</strong> Add your Project URL and Anon Key in <code>supabase-config.js</code> and run <code>supabase-setup.sql</code>. See <code>SUPABASE-SETUP.md</code>.</span>
+    <a class="btn btn-sm" href="index.html">Back to Website</a>
+  </div>
+
+  <!-- LOGIN VIEW -->
+  <section id="loginView" class="login-shell">
+    <div class="login-card">
+      <div class="login-brand">
+        <i aria-hidden="true"></i>
+        <span>Hari Captures</span>
+      </div>
+      <h1>Studio <em>CMS.</em></h1>
+      <p class="login-sub">Sign in with your admin email and password to manage photos, videos, reviews, services, and website details.</p>
+      <form id="loginForm" class="field" style="gap:14px">
+        <div class="field">
+          <label for="loginEmail">Admin email</label>
+          <input id="loginEmail" name="email" type="email" required autocomplete="username" placeholder="you@example.com">
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" name="password" type="password" required autocomplete="current-password" placeholder="••••••••">
+        </div>
+        <button id="loginBtn" class="btn" type="submit" style="margin-top:6px;padding:11px">Sign in to CMS</button>
+        <p id="loginError" class="field-hint" style="color:#a33227;margin:0" role="alert"></p>
+      </form>
+      <div class="login-footer">
+        <a href="index.html">← Back to website</a>
+        <span>Powered by Supabase</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- APP SHELL -->
+  <div id="appView" class="app-shell" hidden>
+    <button id="mobileNavBtn" class="btn btn-dark btn-sm mobile-toggle" type="button" aria-expanded="false">Menu</button>
+
+    <aside id="sidebar" class="sidebar">
+      <a class="side-brand" href="index.html" target="_blank" rel="noopener">
+        <i aria-hidden="true"></i>
+        <div>
+          <strong>HARI CAPTURES</strong>
+          <small>Admin Studio</small>
+        </div>
+      </a>
+
+      <nav class="side-nav" aria-label="CMS sections">
+        <button class="nav-btn" type="button" data-section="overview" aria-current="page">
+          <span>Overview</span>
+        </button>
+        <button class="nav-btn" type="button" data-section="media">
+          <span>Photos &amp; Videos</span>
+          <span class="nav-badge" id="navMediaCount">0</span>
+        </button>
+        <button class="nav-btn" type="button" data-section="categories">
+          <span>Categories</span>
+        </button>
+        <button class="nav-btn" type="button" data-section="services">
+          <span>Services</span>
+        </button>
+        <button class="nav-btn" type="button" data-section="reviews">
+          <span>Reviews</span>
+          <span class="nav-badge" id="navPendingCount" hidden>0</span>
+        </button>
+        <button class="nav-btn" type="button" data-section="settings">
+          <span>Site &amp; Contact</span>
+        </button>
+      </nav>
+
+      <div class="side-bottom">
+        <div class="side-user" id="adminEmailLabel">admin</div>
+        <a class="side-link" href="index.html" target="_blank" rel="noopener">View Live Website ↗</a>
+        <button id="logoutBtn" class="btn btn-ghost btn-sm" style="color:#dfd4c3;border-color:#3c3329" type="button">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- OVERVIEW -->
+      <section data-view="overview">
+        <div class="topbar">
+          <div>
+            <small>Dashboard</small>
+            <h1>Welcome back, <em>Hari.</em></h1>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn" type="button" data-open-media-modal="photo">+ Add Photo / Video</button>
+            <button class="btn btn-ghost" type="button" id="refreshAllBtn">Refresh Data</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card"><span>Photos</span><strong id="statPhotos">0</strong></div>
+          <div class="stat-card"><span>Videos</span><strong id="statVideos">0</strong></div>
+          <div class="stat-card"><span>Categories</span><strong id="statCategories">0</strong></div>
+          <div class="stat-card"><span>Services</span><strong id="statServices">0</strong></div>
+          <div class="stat-card"><span>Pending Reviews</span><strong id="statPendingReviews">0</strong></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Quick Actions</h2>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px">
+            <button class="btn" type="button" data-jump="media">Manage Portfolio Media</button>
+            <button class="btn btn-ghost" type="button" data-jump="reviews">Moderate Reviews</button>
+            <button class="btn btn-ghost" type="button" data-jump="services">Edit Services</button>
+            <button class="btn btn-ghost" type="button" data-jump="settings">Update Contact &amp; Copy</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Recently Added Media</h2>
+            <button class="btn btn-ghost btn-sm" type="button" data-jump="media">View all</button>
+          </div>
+          <div id="recentMediaGrid" class="media-grid"></div>
+        </div>
+      </section>
+
+      <!-- PHOTOS & VIDEOS -->
+      <section data-view="media" hidden>
+        <div class="topbar">
+          <div>
+            <small>Portfolio</small>
+            <h1>Photos &amp; Videos</h1>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn" type="button" data-open-media-modal="photo">+ Upload Photo</button>
+            <button class="btn btn-dark" type="button" data-open-media-modal="video">+ Add Video / Link</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="tabs">
+            <button class="tab-btn" type="button" data-media-kind="all" aria-pressed="true">All</button>
+            <button class="tab-btn" type="button" data-media-kind="photo" aria-pressed="false">Photos</button>
+            <button class="tab-btn" type="button" data-media-kind="video" aria-pressed="false">Videos</button>
+          </div>
+          <select id="mediaCategoryFilter" aria-label="Filter by category">
+            <option value="all">All categories</option>
+          </select>
+          <input id="mediaSearch" type="search" placeholder="Search title or category…">
+        </div>
+
+        <div id="mediaGrid" class="media-grid"></div>
+      </section>
+
+      <!-- CATEGORIES -->
+      <section data-view="categories" hidden>
+        <div class="topbar">
+          <div>
+            <small>Portfolio Filters</small>
+            <h1>Categories</h1>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Add New Category</h2>
+          <form id="categoryForm" class="toolbar" style="margin:14px 0 0">
+            <input id="catNameInput" type="text" required placeholder="e.g. Pre-weddings, Candid, Films" style="flex:1;min-width:220px">
+            <button class="btn" type="submit">Add Category</button>
+          </form>
+        </div>
+
+        <div id="categoriesList" class="list-rows"></div>
+      </section>
+
+      <!-- SERVICES -->
+      <section data-view="services" hidden>
+        <div class="topbar">
+          <div>
+            <small>Offerings</small>
+            <h1>Services</h1>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn" type="button" id="addServiceBtn">+ Add Service</button>
+          </div>
+        </div>
+        <div id="servicesList" class="list-rows"></div>
+      </section>
+
+      <!-- REVIEWS -->
+      <section data-view="reviews" hidden>
+        <div class="topbar">
+          <div>
+            <small>Moderation</small>
+            <h1>Client Reviews</h1>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="tabs">
+            <button class="tab-btn" type="button" data-review-state="pending" aria-pressed="true">Pending</button>
+            <button class="tab-btn" type="button" data-review-state="approved" aria-pressed="false">Approved</button>
+            <button class="tab-btn" type="button" data-review-state="rejected" aria-pressed="false">Rejected</button>
+            <button class="tab-btn" type="button" data-review-state="all" aria-pressed="false">All</button>
+          </div>
+        </div>
+
+        <div id="reviewsList" class="list-rows"></div>
+      </section>
+
+      <!-- SITE SETTINGS & CONTACT -->
+      <section data-view="settings" hidden>
+        <div class="topbar">
+          <div>
+            <small>Website Controls</small>
+            <h1>Site Copy &amp; Contact</h1>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn" type="submit" form="settingsForm" id="saveSettingsBtn">Save Changes</button>
+          </div>
+        </div>
+
+        <form id="settingsForm" style="display:grid;gap:20px">
+          <div class="panel">
+            <h2 style="margin-bottom:14px">Hero Section (Homepage)</h2>
+            <div class="form-grid">
+              <div class="field">
+                <label for="s_hero_eyebrow">Eyebrow label</label>
+                <input id="s_hero_eyebrow" name="hero_eyebrow">
+              </div>
+              <div class="field">
+                <label for="s_location">Studio location</label>
+                <input id="s_location" name="location">
+              </div>
+              <div class="field">
+                <label for="s_hero_title">Main headline</label>
+                <input id="s_hero_title" name="hero_title">
+              </div>
+              <div class="field">
+                <label for="s_hero_title_em">Italic gold accent</label>
+                <input id="s_hero_title_em" name="hero_title_em">
+              </div>
+              <div class="field full">
+                <label for="s_hero_description">Hero tagline</label>
+                <textarea id="s_hero_description" name="hero_description"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2 style="margin-bottom:14px">About Hari</h2>
+            <div class="form-grid">
+              <div class="field">
+                <label for="s_about_eyebrow">Section label</label>
+                <input id="s_about_eyebrow" name="about_eyebrow">
+              </div>
+              <div class="field">
+                <label for="s_about_title">Heading</label>
+                <input id="s_about_title" name="about_title">
+              </div>
+              <div class="field full">
+                <label for="s_about_summary">Homepage summary</label>
+                <textarea id="s_about_summary" name="about_summary"></textarea>
+              </div>
+              <div class="field full">
+                <label for="s_about_full">About page bio</label>
+                <textarea id="s_about_full" name="about_full"></textarea>
+              </div>
+              <div class="field full">
+                <label for="s_about_portrait_url">Photographer portrait URL or upload</label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <input id="s_about_portrait_url" name="about_portrait_url" style="flex:1;min-width:220px">
+                  <label class="btn btn-ghost btn-sm" style="cursor:pointer">
+                    Upload Image
+                    <input id="portraitUploadInput" type="file" accept="image/*" hidden>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2 style="margin-bottom:14px">Contact, Social &amp; Footer</h2>
+            <div class="form-grid">
+              <div class="field">
+                <label for="s_phone">Phone (tel link, e.g. +919100475964)</label>
+                <input id="s_phone" name="phone">
+              </div>
+              <div class="field">
+                <label for="s_phone_display">Phone display text</label>
+                <input id="s_phone_display" name="phone_display">
+              </div>
+              <div class="field">
+                <label for="s_whatsapp">WhatsApp number (digits only)</label>
+                <input id="s_whatsapp" name="whatsapp">
+              </div>
+              <div class="field">
+                <label for="s_email">Email address</label>
+                <input id="s_email" name="email" type="email">
+              </div>
+              <div class="field">
+                <label for="s_instagram_url">Instagram URL</label>
+                <input id="s_instagram_url" name="instagram_url" type="url">
+              </div>
+              <div class="field">
+                <label for="s_footer_label">Footer location label</label>
+                <input id="s_footer_label" name="footer_label">
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2 style="margin-bottom:14px">Intro Logo Video</h2>
+            <div class="form-grid">
+              <div class="field full">
+                <label class="check-row">
+                  <input id="s_intro_enabled" name="intro_enabled" type="checkbox">
+                  Enable logo intro animation on first visit
+                </label>
+              </div>
+              <div class="field full">
+                <label for="s_intro_video_url">Intro video URL or upload (MP4)</label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <input id="s_intro_video_url" name="intro_video_url" style="flex:1;min-width:220px">
+                  <label class="btn btn-ghost btn-sm" style="cursor:pointer">
+                    Upload Video
+                    <input id="introUploadInput" type="file" accept="video/mp4,video/webm" hidden>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- MEDIA MODAL (Add / Edit Photo or Video) -->
+  <dialog id="mediaModal" class="modal">
+    <form id="mediaForm" method="dialog">
+      <div class="modal-head">
+        <h3 id="mediaModalTitle">Add Media</h3>
+        <button class="btn btn-ghost btn-sm" type="button" data-close-modal="mediaModal" style="color:#fff;border-color:#5a4e3f">Close ×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="m_id">
+        <div class="form-grid">
+          <div class="field">
+            <label for="m_kind">Type</label>
+            <select id="m_kind">
+              <option value="photo">Photo</option>
+              <option value="video">Video</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="m_source">Source</label>
+            <select id="m_source">
+              <option value="upload">Upload file to Supabase Storage</option>
+              <option value="external">External URL / YouTube / Vimeo / Instagram</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="m_uploadWrap">
+          <div id="m_dropzone" class="dropzone" tabindex="0">
+            <strong id="m_dropLabel">Click or drag &amp; drop a photo or video here</strong>
+            <span id="m_dropHint">Supports JPG, PNG, WebP, AVIF, MP4, WebM, MOV</span>
+            <input id="m_fileInput" type="file" hidden>
+          </div>
+          <p id="m_fileSelected" class="field-hint" style="margin:6px 0 0"></p>
+        </div>
+
+        <div id="m_urlWrap" class="field" hidden>
+          <label for="m_url">Media URL</label>
+          <input id="m_url" type="text" placeholder="https://youtube.com/watch?v=... or direct image/video URL">
+          <span class="field-hint">For videos, supports direct MP4/WebM links, YouTube, Vimeo, or Instagram Reels.</span>
+        </div>
+
+        <div id="m_thumbWrap" class="field" hidden>
+          <label for="m_thumb_url">Optional Video Thumbnail URL (or upload)</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <input id="m_thumb_url" type="text" placeholder="https://... or leave blank for auto preview" style="flex:1;min-width:180px">
+            <label class="btn btn-ghost btn-sm" style="cursor:pointer">
+              Upload Cover
+              <input id="m_thumbInput" type="file" accept="image/*" hidden>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="m_title">Title / Caption</label>
+            <input id="m_title" required placeholder="e.g. Bridal portrait at sunset">
+          </div>
+          <div class="field">
+            <label for="m_category">Category</label>
+            <select id="m_category" required></select>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:20px;flex-wrap:wrap">
+          <label class="check-row">
+            <input id="m_visible" type="checkbox" checked>
+            Visible on live website
+          </label>
+          <label class="check-row">
+            <input id="m_featured" type="checkbox">
+            Featured
+          </label>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-close-modal="mediaModal">Cancel</button>
+        <button class="btn" type="submit" id="m_saveBtn">Save Media</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- SERVICE MODAL -->
+  <dialog id="serviceModal" class="modal">
+    <form id="serviceForm" method="dialog">
+      <div class="modal-head">
+        <h3 id="serviceModalTitle">Add Service</h3>
+        <button class="btn btn-ghost btn-sm" type="button" data-close-modal="serviceModal" style="color:#fff;border-color:#5a4e3f">Close ×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="srv_id">
+        <div class="field">
+          <label for="srv_name">Service name</label>
+          <input id="srv_name" required placeholder="e.g. Weddings">
+        </div>
+        <div class="field">
+          <label for="srv_desc">Description</label>
+          <textarea id="srv_desc" required placeholder="Short description shown on the Services page."></textarea>
+        </div>
+        <label class="check-row">
+          <input id="srv_visible" type="checkbox" checked>
+          Visible on live website
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-close-modal="serviceModal">Cancel</button>
+        <button class="btn" type="submit" id="srv_saveBtn">Save Service</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
