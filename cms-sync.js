@@ -17,8 +17,7 @@
     const link = document.createElement('a');
     link.href = 'admin.html';
     link.textContent = 'Admin';
-    link.style.opacity = '0.72';
-    link.style.fontSize = '0.78rem';
+    link.style.opacity = '0.82';
     footer.append(link);
   }
 
